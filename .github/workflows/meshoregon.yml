@@ -6,7 +6,7 @@ on:
       version:
         description: Meshtastic release tag or version; leave blank for newest published release
         type: string
-        default: "2.8.2"
+        default: ""
         required: false
   schedule:
     - cron: "17 * * * *"

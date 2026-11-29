@@ -1,0 +1,44 @@
+name: Sync upstream branches
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: 23 10 * * *
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'pdxlocations/firmware'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        branch: [develop, master]
+    steps:
+      - name: Merge upstream branch into fork
+        uses: actions/github-script@v8
+        env:
+          BRANCH: ${{ matrix.branch }}
+        with:
+          script: |
+            const branch = process.env.BRANCH;
+            try {
+              const { data } = await github.rest.repos.mergeUpstream({
+                ...context.repo,
+                branch,
+              });
+              core.info(data.message);
+              await core.summary.addHeading(`Sync ${branch}`).addRaw(data.message).write();
+            } catch (error) {
+              if (error.status === 409) {
+                core.setFailed(`Upstream ${branch} has merge conflicts. Resolve them manually, then rerun this workflow.`);
+              } else {
+                throw error;
+              }
+            }
