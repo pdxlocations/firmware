@@ -26,7 +26,7 @@ jobs:
         env:
           BRANCH: ${{ matrix.branch }}
         with:
-          github-token: ${{ secrets.UPSTREAM_SYNC_TOKEN || github.token }}
+          github-token: ${{ secrets.MESHTASTIC_SYNC || github.token }}
           script: |
             const branch = process.env.BRANCH;
             const { data: upstream } = await github.rest.repos.getBranch({
@@ -52,7 +52,7 @@ jobs:
               await core.summary.addHeading(`Sync ${branch}`).addRaw(`Fast-forwarded to ${sha}`).write();
             } catch (error) {
               if (error.status === 403) {
-                core.setFailed('Sync permission denied. Set UPSTREAM_SYNC_TOKEN to a fork-scoped token with Contents and Workflows write permissions.');
+                core.setFailed('Sync permission denied. Set MESHTASTIC_SYNC to a fork-scoped token with Contents and Workflows write permissions.');
               } else {
                 throw error;
               }
