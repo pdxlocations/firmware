@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Meshtastic release tag or version; leave blank for newest published release
+        description: Meshtastic Alpha/Beta release tag or version; leave blank for newest published Alpha/Beta
         type: string
         default: ""
         required: false

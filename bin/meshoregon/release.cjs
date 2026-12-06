@@ -2,13 +2,18 @@ const UPSTREAM = { owner: "meshtastic", repo: "firmware" };
 
 function selectRelease(releases, requested = "") {
   const version = requested.trim().replace(/^v/, "");
-  const published = releases.filter((release) => !release.draft && release.published_at && /^v?\d+\.\d+\.\d+(?:[.-]|$)/.test(release.tag_name));
+  const published = releases.filter((release) =>
+    !release.draft && release.published_at &&
+    /^v?\d+\.\d+\.\d+(?:[.-]|$)/.test(release.tag_name) &&
+    /^Meshtastic Firmware \S+ (?:Alpha|Beta)$/i.test(release.name || "") &&
+    !/nightly|revoked/i.test(release.tag_name)
+  );
   published.sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at));
   const match = published.find((release) => {
     const tag = release.tag_name.replace(/^v/, "");
     return !version || tag === version || tag.startsWith(version + ".") || tag.startsWith(version + "-");
   });
-  if (!match) throw new Error(`No published Meshtastic release matches ${requested || "latest"}`);
+  if (!match) throw new Error(`No published Meshtastic Alpha/Beta release matches ${requested || "latest"}`);
   return match;
 }
 
