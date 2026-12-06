@@ -21,23 +21,38 @@ jobs:
       matrix:
         branch: [develop, master]
     steps:
-      - name: Merge upstream branch into fork
+      - name: Fast-forward fork branch to upstream
         uses: actions/github-script@v8
         env:
           BRANCH: ${{ matrix.branch }}
         with:
+          github-token: ${{ secrets.UPSTREAM_SYNC_TOKEN || github.token }}
           script: |
             const branch = process.env.BRANCH;
+            const { data: upstream } = await github.rest.repos.getBranch({
+              owner: 'meshtastic', repo: 'firmware', branch,
+            });
+            const { data: fork } = await github.rest.repos.getBranch({ ...context.repo, branch });
+            const sha = upstream.commit.sha;
+            if (fork.commit.sha === sha) {
+              core.info(`${branch} already matches upstream.`);
+              return;
+            }
+            const { data: comparison } = await github.rest.repos.compareCommitsWithBasehead({
+              ...context.repo, basehead: `${fork.commit.sha}...${sha}`,
+            });
+            if (comparison.status !== 'ahead') {
+              core.setFailed(`${branch} contains fork-only commits. Back it up and repair it manually; nightly sync will not overwrite it.`);
+              return;
+            }
             try {
-              const { data } = await github.rest.repos.mergeUpstream({
-                ...context.repo,
-                branch,
+              await github.rest.git.updateRef({
+                ...context.repo, ref: `heads/${branch}`, sha, force: false,
               });
-              core.info(data.message);
-              await core.summary.addHeading(`Sync ${branch}`).addRaw(data.message).write();
+              await core.summary.addHeading(`Sync ${branch}`).addRaw(`Fast-forwarded to ${sha}`).write();
             } catch (error) {
-              if (error.status === 409) {
-                core.setFailed(`Upstream ${branch} has merge conflicts. Resolve them manually, then rerun this workflow.`);
+              if (error.status === 403) {
+                core.setFailed('Sync permission denied. Set UPSTREAM_SYNC_TOKEN to a fork-scoped token with Contents and Workflows write permissions.');
               } else {
                 throw error;
               }

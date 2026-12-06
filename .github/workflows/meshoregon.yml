@@ -20,6 +20,7 @@ concurrency:
 
 jobs:
   resolve:
+    if: github.repository == 'pdxlocations/firmware'
     runs-on: ubuntu-24.04
     outputs:
       build: ${{ steps.release.outputs.build }}
@@ -171,12 +172,13 @@ jobs:
           VERSION: ${{ needs.prepare.outputs.version }}
           UPSTREAM_TAG: ${{ needs.resolve.outputs.upstream_tag }}
           TAG: ${{ needs.resolve.outputs.release_tag }}
+          RELEASE_COMMIT: ${{ github.sha }}
         run: |
           if gh release view "$TAG" --json isDraft --jq '.isDraft' > "$RUNNER_TEMP/meshoregon-draft"; then
             test "$(cat "$RUNNER_TEMP/meshoregon-draft")" = true
             gh release upload "$TAG" release-assets/* --clobber
           else
-            gh release create "$TAG" release-assets/* --target "$COMMIT" --draft --prerelease --latest=false \
+            gh release create "$TAG" release-assets/* --target "$RELEASE_COMMIT" --draft --prerelease --latest=false \
               --title "MeshOregon $VERSION" \
               --notes "All release hardware targets built from meshtastic/firmware release $UPSTREAM_TAG ($COMMIT), with firmware patches, userPrefs, and splash from MeshOregon profile $PROFILE_COMMIT."
           fi
