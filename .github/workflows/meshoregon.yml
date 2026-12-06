@@ -176,6 +176,10 @@ jobs:
           RELEASE_COMMIT: ${{ github.sha }}
         run: |
           if gh release view "$TAG" --json isDraft --jq '.isDraft' > "$RUNNER_TEMP/meshoregon-draft"; then
+            if [[ "$(cat "$RUNNER_TEMP/meshoregon-draft")" == false ]]; then
+              echo "Release $TAG is already published; skipping upload."
+              exit 0
+            fi
             test "$(cat "$RUNNER_TEMP/meshoregon-draft")" = true
             gh release upload "$TAG" release-assets/* --clobber
           else
