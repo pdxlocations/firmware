@@ -165,7 +165,8 @@ jobs:
           PY
       - name: Publish MeshOregon release
         env:
-          GH_TOKEN: ${{ github.token }}
+          # Tagging a commit with workflow changes requires Workflows write permission.
+          GH_TOKEN: ${{ secrets.MESHTASTIC_SYNC || github.token }}
           GH_REPO: ${{ github.repository }}
           COMMIT: ${{ needs.resolve.outputs.commit }}
           PROFILE_COMMIT: ${{ needs.resolve.outputs.profile_commit }}
